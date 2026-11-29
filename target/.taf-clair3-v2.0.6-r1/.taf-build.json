@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-clair3-v2.0.6-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "39c4b80e59bfd8f69dabe6663408401ea64583df38af0ab16de92a77f7710963",
+  "wrapper_sha256": "d15f333811f61bb421e3e12cb187ef4425b7ed78ad4823a662bc7901e1f180fb"
+}

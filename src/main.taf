@@ -1,2 +1,62 @@
-<taf-app:container:ghcr.io/taffish/clair3:2.0.2-r1$@[docker/podman: --platform linux/amd64]>
+<shell>
+# Expose verified storage only; the user still selects each model.
+taf_clair3_mount() {
+    taf_clair_backend="$1"
+    case "${TAFFISH_CLAIR3_MODEL_AUTO_MOUNT:-1}" in
+        0) printf -- '--env=TAFFISH_ENV=TAFFISH'; return ;;
+        1) ;;
+        *) printf >&2 'taf-clair3: MODEL_AUTO_MOUNT must be 0 or 1\n'
+           printf -- '--taf-clair3-invalid-resource'; return ;;
+    esac
+    taf_clair_root="${TAFFISH_CLAIR3_MODEL_PATH:-}"
+    if test "${TAFFISH_CLAIR3_MODEL_PATH+x}" != x; then
+        for taf_clair_path in "${HOME}/.local/share/taffish/models/clair3/rerio-pytorch-20261128" /usr/local/share/taffish/models/clair3/rerio-pytorch-20261128 /opt/taffish/models/clair3/rerio-pytorch-20261128; do
+            if test -e "$taf_clair_path" || test -L "$taf_clair_path"; then taf_clair_root="$taf_clair_path"; break; fi
+        done
+        if test -z "$taf_clair_root"; then printf -- '--env=TAFFISH_ENV=TAFFISH'; return; fi
+    fi
+    taf_clair_ok=1
+    if ! test -d "$taf_clair_root"; then taf_clair_ok=0; else
+        taf_clair_root="$(CDPATH= cd "$taf_clair_root" && pwd -P)"
+        case "$taf_clair_root" in *:*|*,*) taf_clair_ok=0 ;; esac
+        # The frozen module is also copied into the image for the installer.
+        # Isolated mode prevents user site/PYTHONPATH from changing validation.
+        if ! command -v python3 >/dev/null 2>&1; then
+            printf >&2 'taf-clair3: automatic resource validation requires host Python 3; disable discovery and verify inside the container before a manual bind.\n'
+            taf_clair_ok=0
+        elif ! python3 -I -B "::*LOADDIR*::/resource_validation.py" "$taf_clair_root"; then
+            taf_clair_ok=0
+        fi
+    fi
+    if test "$taf_clair_ok" != 1; then
+        printf >&2 'taf-clair3: invalid/unprepared model root: %s; verify with clair3-models --verify, choose MODEL_PATH, or set TAFFISH_CLAIR3_MODEL_AUTO_MOUNT=0 for setup/manual paths.\n' "$taf_clair_root"
+        printf -- '--taf-clair3-invalid-resource'; return
+    fi
+    if test "$taf_clair_backend" = apptainer; then
+        printf -- '--bind=%s:/clair3-models:ro' "$taf_clair_root"
+    else
+        printf -- '--volume=%s:/clair3-models:ro' "$taf_clair_root"
+    fi
+}
+taf_clair3_install_mount() {
+    taf_clair_install="${TAFFISH_CLAIR3_MODEL_INSTALL_ROOT:-}"
+    if test "${TAFFISH_CLAIR3_MODEL_INSTALL_ROOT+x}" != x; then
+        printf -- '--env=TAFFISH_ENV=TAFFISH'; return
+    fi
+    if ! test -d "$taf_clair_install"; then
+        printf >&2 'taf-clair3: MODEL_INSTALL_ROOT must be an existing writable host parent directory\n'
+        printf -- '--taf-clair3-invalid-install-root'; return
+    fi
+    taf_clair_install="$(CDPATH= cd "$taf_clair_install" && pwd -P)"
+    case "$taf_clair_install" in *:*|*,*)
+        printf >&2 'taf-clair3: install path cannot contain colon or comma\n'
+        printf -- '--taf-clair3-invalid-install-root'; return ;;
+    esac
+    if test "$1" = apptainer; then
+        printf -- '--bind=%s:/model-install' "$taf_clair_install"
+    else
+        printf -- '--volume=%s:/model-install' "$taf_clair_install"
+    fi
+}
+<taf-app:container:ghcr.io/taffish/clair3:2.0.6-r1$@[docker/podman: --platform linux/amd64][docker: --user=$(id -u):$(id -g)][podman: --userns=keep-id --user=$(id -u):$(id -g)][docker/podman: "$(taf_clair3_install_mount docker)"][apptainer: "$(taf_clair3_install_mount apptainer)"][docker/podman: "$(taf_clair3_mount docker)"][apptainer: "$(taf_clair3_mount apptainer)"]>
 /opt/bin/run_clair3.sh ::*ARGV*::

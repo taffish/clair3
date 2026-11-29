@@ -1,7 +1,7 @@
 [package]
 name = "clair3"
 kind = "tool"
-version = "2.0.2"
+version = "2.0.6"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/clair3:2.0.2-r1"
+image = "ghcr.io/taffish/clair3:2.0.6-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64"
 
@@ -25,7 +25,7 @@ build_platforms = "linux/amd64"
 domain = "bio"
 categories = ["variant-calling", "long-read", "deep-learning", "vcf", "bam", "genomics"]
 keywords = ["Clair3", "long-read variant calling", "small variants", "germline", "ONT", "PacBio HiFi", "Illumina", "PyTorch", "pileup", "full-alignment", "dwell time", "BAM", "VCF", "gVCF"]
-description = "Clair3 2.0.2 CPU runtime with bundled pre-trained PyTorch models for long-read germline small-variant calling."
+description = "Clair3 2.0.6 CPU runtime with bundled pre-trained PyTorch models for long-read germline small-variant calling."
 
 [upstream]
 name = "Clair3"
@@ -33,9 +33,9 @@ type = "github"
 repo = "HKU-BAL/Clair3"
 homepage = "https://github.com/HKU-BAL/Clair3"
 manual = "https://github.com/HKU-BAL/Clair3#readme"
-release_url = "https://github.com/HKU-BAL/Clair3/releases/tag/v2.0.2"
-downloads = "docker://hkubal/clair3:v2.0.2@sha256:14796ed1c93367d352d7f421e9689fb3bec4b6b7d12979c5387ed65ffe3b641e; bioconda::clair3=2.0.2; https://github.com/HKU-BAL/Clair3/archive/refs/tags/v2.0.2.tar.gz"
-version = "2.0.2"
+release_url = "https://github.com/HKU-BAL/Clair3/releases/tag/v2.0.6"
+downloads = "docker://hkubal/clair3:v2.0.6@sha256:90b598bf94858948e3de4f51b1cafdf389f18e8e0e14a8fd871c49823749f2d0; https://github.com/HKU-BAL/Clair3/archive/aa4bb3773a54fe1e2ddad5b210dfe92f14945635.tar.gz"
+version = "2.0.6"
 license = "BSD-3-Clause"
 citation = "Zheng et al., Symphonizing pileup and full-alignment for deep learning-based long-read variant calling; Clair3 v2 documentation also cites the 2026 GPU and signal-aware papers."
 watch = "tags"
@@ -44,5 +44,5 @@ strip_prefix = "v"
 [smoke]
 backend = "docker"
 timeout = 900
-exist = ["run_clair3.sh", "python3", "pypy3", "samtools", "whatshap", "longphase", "parallel", "pigz", "bgzip", "tabix", "bash"]
-test = ["run_clair3.sh -v 2>&1 | grep -Fx 'Clair3 v2.0.2' >/dev/null", "run_clair3.sh --help 2>&1 | grep -F -- '--bam_fn' >/dev/null && run_clair3.sh --help 2>&1 | grep -F -- '--model_path' >/dev/null && run_clair3.sh --help 2>&1 | grep -F -- '--enable_dwell_time' >/dev/null", "/opt/clair3/share/testdata/clair3-smoke.sh helpers", "/opt/clair3/share/testdata/clair3-smoke.sh models", "/opt/clair3/share/testdata/clair3-smoke.sh empty-call"]
+exist = ["run_clair3.sh", "python3", "pypy3", "samtools", "whatshap", "longphase", "parallel", "pigz", "bgzip", "tabix", "zstd", "bash", "awk", "sed", "sort", "readlink", "gzip", "cut", "tee", "seq", "clair3-models", "curl"]
+test = ["python3 /opt/clair3/share/testdata/clair3-check.py buildtime", "python3 /opt/clair3/share/testdata/clair3-check.py models", "python3 /opt/clair3/share/testdata/clair3-check.py call", "python3 /opt/clair3/share/testdata/test-resources.py"]
